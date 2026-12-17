@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "whatbuy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  // 매시 정각(UTC 기준이지만 정각은 한국과 같다). 알림 시각이 됐는지는 코드에서 확인한다.
+  "triggers": { "crons": ["0 * * * *"] },
+  "ratelimits": [
+    { "name": "LOGIN_LIMITER", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}
