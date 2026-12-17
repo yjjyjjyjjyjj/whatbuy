@@ -49,7 +49,5 @@ jobs:
           cache: npm
       - run: npm ci
         if: steps.token.outputs.ready
-      # 공개 저장소는 로그도 공개되므로 사이트 주소를 가린다.
-      - run: npx wrangler deploy 2>&1 | sed -E 's#https://[^ ]+\.workers\.dev#(주소 숨김)#g'
+      - run: npx wrangler deploy
         if: steps.token.outputs.ready
-        shell: bash # 앞 명령이 실패하면 단계도 실패하게 한다(pipefail)

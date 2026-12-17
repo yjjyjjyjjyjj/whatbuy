@@ -4,6 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" },
+  // 홈 화면 앱과 알림은 주소에 묶이므로 주소를 하나만 연다. 바꾸면 폰에서 다시 설치해야 한다.
+  "routes": [{ "pattern": "whatbuy.gong2gong3.me", "custom_domain": true }],
+  "workers_dev": false,
   // 매시 정각(UTC 기준이지만 정각은 한국과 같다). 알림 시각이 됐는지는 코드에서 확인한다.
   "triggers": { "crons": ["0 * * * *"] },
   "ratelimits": [
