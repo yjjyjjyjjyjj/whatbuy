@@ -175,7 +175,7 @@ export function createWorker(deps: Deps) {
   const app = createApp(deps, services);
   return {
     fetch: app.fetch,
-    scheduled: (_event: unknown, env: Env) =>
-      runReminder({ store: services.store(env), send: services.sender(env), now: deps.now() }),
+    scheduled: (event: { scheduledTime: number }, env: Env) =>
+      runReminder({ store: services.store(env), send: services.sender(env), now: event.scheduledTime }),
   };
 }

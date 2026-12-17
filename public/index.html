@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>뭐사지</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffd91a">
+  <meta name="apple-mobile-web-app-title" content="뭐사지">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 제목에 쓰는 글자만 받는다 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap&text=%EB%AD%90%EC%82%AC%EC%A7%80%3F%EC%82%B4%EA%B2%83%EC%82%B0%EC%95%8C%EB%A6%BC%EC%84%A4%EC%A0%950123456789%20">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="login" hidden>
+    <form class="board" id="login-form">
+      <h1>뭐 사지?</h1>
+      <label for="password">비밀번호</label>
+      <div class="entry">
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button class="solid">들어가기</button>
+      </div>
+      <p class="hint">한 번 들어오면 30일 동안 다시 묻지 않아요.</p>
+      <p class="error" id="login-error" role="alert"></p>
+    </form>
+    <section class="content" data-install hidden></section>
+  </main>
+
+  <main id="app" hidden>
+    <form class="board" id="add-form">
+      <div class="board-top">
+        <h1>뭐 사지?</h1>
+        <button type="button" class="icon" id="open-settings" aria-label="알림 설정">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7Zm4 10a2 2 0 0 0 4 0"/></svg>
+        </button>
+      </div>
+      <label for="name" class="visually-hidden">살 물건 이름</label>
+      <div class="entry">
+        <input id="name" maxlength="100" placeholder="휴지, 우유, 계란…" autocomplete="off" enterkeyhint="done" required>
+        <button class="solid">적기</button>
+      </div>
+    </form>
+
+    <div class="content">
+      <button type="button" class="nudge" id="nudge" hidden></button>
+      <section aria-labelledby="todo-title">
+        <h2 id="todo-title">살 것 <span id="todo-count"></span></h2>
+        <ul id="todo"></ul>
+        <p class="empty" id="todo-empty" hidden>살 게 없어요. 떨어져 가는 게 생각나면 위에 적어두세요.</p>
+        <p class="empty" id="loading">목록을 불러오고 있어요.</p>
+      </section>
+      <details id="done-box" hidden>
+        <summary><h2>산 것 <span id="done-count"></span></h2></summary>
+        <ul id="done"></ul>
+      </details>
+    </div>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="board-top">
+      <h2 id="settings-title">알림 설정</h2>
+      <button type="button" class="icon" id="close-settings" aria-label="닫기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+    </div>
+
+    <form id="cycle-form">
+      <p class="sentence">
+        <span><input id="interval" type="number" inputmode="numeric" min="1" max="60" required aria-label="며칠마다">일마다</span>
+        <span><select id="hour" aria-label="알림 시각"></select>에</span>
+        <span>안 산 것을 알려줘요.</span>
+      </p>
+      <p class="hint" id="next-alert"></p>
+      <button class="solid">주기 저장</button>
+      <p class="hint">두 사람에게 똑같이 적용돼요. 살 게 없는 날은 알림이 오지 않아요.</p>
+    </form>
+
+    <section>
+      <h3>이 기기</h3>
+      <p id="push-status"></p>
+      <div class="actions">
+        <button type="button" class="solid" id="push-on" hidden>알림 받기</button>
+        <button type="button" class="outline" id="push-test" hidden>테스트 알림 보내기</button>
+        <button type="button" class="outline" id="push-off" hidden>알림 끄기</button>
+      </div>
+    </section>
+    <section data-install hidden></section>
+  </dialog>
+
+  <template id="item">
+    <li>
+      <label><input type="checkbox"><span class="name"></span></label>
+      <time></time>
+      <button type="button" class="icon remove">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+      </button>
+    </li>
+  </template>
+
+  <div id="toast" role="status" popover="manual"></div>
+</body>
+</html>

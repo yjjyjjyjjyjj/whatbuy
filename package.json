@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "setup-sheet": "node scripts/setup-sheet.ts",
-    "deploy": "npm run typecheck && npm test && wrangler deploy"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
+    "deploy": "npm run typecheck && npm test && wrangler deploy",
+    "demo": "wrangler dev test/demo-worker.ts --port 8799",
+    "setup": "node scripts/setup.ts"
   },
   "dependencies": {
     "@pushforge/builder": "^2.0.5",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261216.1",
+    "@types/node": "^26.6.12",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",

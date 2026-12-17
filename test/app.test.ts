@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { createApp, type Env } from '../src/app.ts';
+import { createApp, createWorker, type Env } from '../src/app.ts';
 import { emptySheet, type FakeGoogle } from './fake-google.ts';
 import { makeServiceAccount } from './keys.ts';
 
@@ -179,4 +179,12 @@ describe('기기 등록', () => {
     const c = await signedIn();
     expect((await c.request('POST', '/api/push/test', { endpoint: 'https://push.example/1' })).status).toBe(404);
   });
+});
+
+test('예약 실행은 Cron이 알려준 예정 시각을 기준으로 판단한다', async () => {
+  const google = emptySheet();
+  google.rows('settings')[1] = [3, 19, '2026-12-18T19:00:00+09:00'];
+  const worker = createWorker({ fetch: google.fetch, now: () => NOW });
+  await worker.scheduled({ scheduledTime: Date.parse('2026-12-18T19:00:00+09:00') }, env);
+  expect(google.rows('settings')[1]?.[2]).toBe('2026-12-21T19:00:00+09:00');
 });
