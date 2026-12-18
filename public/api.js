@@ -8,6 +8,7 @@ export async function api(method, path, body) {
       method,
       headers: body ? { 'content-type': 'application/json' } : {},
       body: body && JSON.stringify(body),
+      keepalive: true, // 앱을 내리는 순간 보낸 요청도 끝까지 가도록
     });
   } catch {
     throw new Error('인터넷에 연결되어 있지 않아요. 연결을 확인하고 다시 해주세요.');

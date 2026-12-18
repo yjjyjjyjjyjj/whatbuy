@@ -2,7 +2,7 @@
 import sharp from 'sharp';
 
 const basket = (color: string) => `
-  <g fill="none" stroke="${color}" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+  <g fill="none" stroke="${color}" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
     <path d="M176 224 226 124M336 224 286 124"/>
     <path d="M108 224h296l-34 168H142Z"/>
     <path d="m204 308 38 38 72-74"/>
@@ -10,10 +10,10 @@ const basket = (color: string) => `
 const svg = (body: string, background = '') =>
   Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${background}${body}</svg>`);
 
-const yellow = '<rect width="512" height="512" fill="#ffd91a"/>';
-const full = svg(basket('#12382b'), yellow);
+const aqua = '<rect width="512" height="512" fill="#85ced1"/>';
+const full = svg(basket('#1f5457'), aqua);
 // 안드로이드가 둥글게 잘라도 그림이 남도록 가운데 80% 안에 그린다.
-const maskable = svg(`<g transform="translate(51 51) scale(.8)">${basket('#12382b')}</g>`, yellow);
+const maskable = svg(`<g transform="translate(51 51) scale(.8)">${basket('#1f5457')}</g>`, aqua);
 
 const save = (source: Buffer, size: number, name: string) =>
   sharp(source).resize(size, size).png().toFile(`public/icons/${name}.png`);

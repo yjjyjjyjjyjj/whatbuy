@@ -3,7 +3,8 @@ import type { Subscription } from './sheets.ts';
 
 const MAX_NAMES = 5;
 
-export type PushContent = { title: string; body: string };
+/** count가 있으면 홈 화면 아이콘에 그 숫자를 띄운다. */
+export type PushContent = { title: string; body: string; count?: number };
 /** gone: 기기가 알림을 해지함(등록을 지워야 함), failed: 일시적인 실패 */
 export type PushResult = 'sent' | 'gone' | 'failed';
 export type Sender = (device: Subscription, content: PushContent) => Promise<PushResult>;
@@ -13,6 +14,7 @@ export function reminderMessage(names: string[]): PushContent {
   return {
     title: `살 거 ${names.length}개 있어요`,
     body: names.slice(0, MAX_NAMES).join(', ') + (rest > 0 ? ` 외 ${rest}개` : ''),
+    count: names.length,
   };
 }
 

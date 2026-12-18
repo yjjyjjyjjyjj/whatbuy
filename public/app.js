@@ -10,15 +10,34 @@ let changes = 0; // 목록을 불러오는 사이에 바뀐 게 있으면 옛 �
 /* ---------- 공통 ---------- */
 
 let toastTimer;
-function toast(message) {
-  const box = $('toast');
-  box.textContent = message;
-  // 열려 있는 설정창보다 위에 보이도록 매번 다시 띄운다.
-  if (box.matches(':popover-open')) box.hidePopover();
-  box.showPopover();
+let toastAction = null; // 되돌리기가 달린 토스트: { undo, commit }
+
+/** 띄워 둔 토스트를 닫는다. 되돌리지 않았으면 미뤄 둔 일을 마저 한다. */
+function closeToast() {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.hidePopover(), 3500);
+  const action = toastAction;
+  toastAction = null;
+  if ($('toast').matches(':popover-open')) $('toast').hidePopover();
+  action?.commit?.();
 }
+
+/** undo를 주면 '되돌리기' 버튼을 함께 보여준다. commit은 되돌리지 않고 닫힐 때 실행된다. */
+function toast(message, action = null) {
+  closeToast();
+  $('toast-text').textContent = message;
+  $('toast-undo').hidden = !action;
+  toastAction = action;
+  // 열려 있는 설정창보다 위에 보이도록 매번 다시 띄운다.
+  $('toast').showPopover();
+  toastTimer = setTimeout(closeToast, action ? 5000 : 3500);
+}
+
+$('toast-undo').addEventListener('click', () => {
+  const action = toastAction;
+  toastAction = null;
+  closeToast();
+  action?.undo();
+});
 
 /** 실패를 화면에 알리면서 실행한다. 성공하면 true */
 async function attempt(action) {
@@ -53,6 +72,7 @@ async function showApp() {
   $('login').hidden = true;
   $('app').hidden = false;
   if (await load()) {
+    loadNextAlert();
     await refreshPush().catch(console.error); // 알림 갱신 실패로 목록 사용을 방해하지 않는다
     await renderNudge();
   }
@@ -113,6 +133,8 @@ function render() {
   $('todo-empty').hidden = todo.length > 0;
   $('done-box').hidden = done.length === 0;
   $('loading').hidden = true;
+  // 홈 화면 아이콘에 남은 개수를 띄운다. 알림을 허용한 기기에서만 된다.
+  navigator.setAppBadge?.(todo.length).catch(() => {});
 }
 
 function load() {
@@ -120,7 +142,8 @@ function load() {
   return attempt(async () => {
     const latest = await api('GET', '/items');
     if (before !== changes) return;
-    items = latest;
+    // 지우기를 되돌릴 수 있는 동안에는 서버에 남아 있어도 숨긴다.
+    items = latest.filter((item) => item.id !== removing?.id);
     render();
   });
 }
@@ -164,14 +187,33 @@ async function setBought(item, bought) {
   item.bought = bought;
   // 줄이 그어지는 걸 보여준 뒤에 옮긴다.
   setTimeout(render, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
+  if (bought) {
+    // 그사이 목록을 새로 불러왔을 수 있으니 지금 목록에서 같은 물건을 찾는다.
+    const undo = () => setBought(items.find((other) => other.id === item.id) ?? item, false);
+    toast(`${item.name}, 샀어요.`, { undo });
+  }
   await change(() => api('PATCH', `/items/${item.id}`, { bought }));
 }
 
-async function removeItem(item) {
-  if (!confirm(`'${item.name}' 지울까요?`)) return;
+let removing = null; // 되돌리기를 기다리며 아직 서버에서 지우지 않은 물건
+
+/** 화면에서 바로 지우고, 되돌리기 토스트가 닫힐 때 서버에서 지운다. */
+function removeItem(item) {
+  const index = items.indexOf(item);
   items = items.filter((other) => other !== item);
   render();
-  await change(() => api('DELETE', `/items/${item.id}`));
+  toast(`${item.name}, 지웠어요.`, {
+    undo() {
+      removing = null;
+      items.splice(index, 0, item);
+      render();
+    },
+    commit() {
+      removing = null;
+      change(() => api('DELETE', `/items/${item.id}`));
+    },
+  });
+  removing = item;
 }
 
 /* ---------- 알림 설정 ---------- */
@@ -181,16 +223,27 @@ const hourLabel = (hour) =>
 
 $('hour').append(...Array.from({ length: 24 }, (_, hour) => new Option(hourLabel(hour), hour)));
 
-function showSettings({ intervalDays, hour, nextAt }) {
-  $('interval').value = intervalDays;
-  $('hour').value = hour;
+function showSettings(settings) {
+  $('interval').value = settings.intervalDays;
+  $('hour').value = settings.hour;
+  showNextAlert(settings);
+}
+
+function showNextAlert({ hour, nextAt }) {
   const day = new Date(nextAt).toLocaleDateString('ko-KR', {
     timeZone: 'Asia/Seoul',
     month: 'long',
     day: 'numeric',
-    weekday: 'long',
+    weekday: 'short',
   });
   $('next-alert').textContent = `다음 알림은 ${day} ${hourLabel(hour)}예요.`;
+  $('next-main').textContent = `다음 알림 ${day} ${hourLabel(hour)}`;
+  $('next-main').hidden = false;
+}
+
+/** 메인 화면에 다음 알림 시각을 띄운다. 실패해도 목록 사용에는 지장이 없으니 조용히 넘어간다. */
+function loadNextAlert() {
+  api('GET', '/settings').then(showNextAlert, () => {});
 }
 
 async function renderPush() {
@@ -267,7 +320,9 @@ installGuide(document.querySelectorAll('[data-install]'));
 
 // 다른 사람이 적은 것이 보이도록 앱으로 돌아올 때마다 새로 불러온다.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !$('app').hidden) load();
+  // 앱을 내리면 되돌리기를 기다리던 지우기를 바로 마친다.
+  if (document.visibilityState === 'hidden') closeToast();
+  else if (!$('app').hidden) load().then((ok) => ok && loadNextAlert());
 });
 
 if (localStorage.getItem('signedIn')) showApp();
